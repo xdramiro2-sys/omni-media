@@ -136,7 +136,9 @@ export default function RootLayout({
       <body className="antialiased min-h-screen flex flex-col justify-between selection:bg-blue-500 selection:text-white bg-[#fafbfc] dark:bg-[#07090e] text-slate-900 dark:text-slate-100 transition-colors duration-200">
         <ClerkRoot>
           <ThemeProvider>
-            <LanguageProvider>{children}</LanguageProvider>
+           <LanguageProvider>
+  <PrivateGate>{children}</PrivateGate>
+</LanguageProvider>
           </ThemeProvider>
         </ClerkRoot>
       </body>
