@@ -897,6 +897,104 @@ def capture_paypal_order(order_id):
         logging.warning('PayPal capture unavailable (%s)', type(exc).__name__)
         return jsonify({'error': str(exc)}), 502
 
+@app.route('/api/judge', methods=['POST'])
+@login_required
+def judge_endpoint():
+    data = request.get_json(silent=True) or {}
+
+    name_a = str(data.get("name_a", "")).strip()[:80]
+    name_b = str(data.get("name_b", "")).strip()[:80]
+    url_a = str(data.get("url_a", "")).strip()
+    url_b = str(data.get("url_b", "")).strip()
+
+    if not all([name_a, name_b, url_a, url_b]):
+        return jsonify({
+            "success": False,
+            "error": "Completá los nombres y los dos enlaces."
+        }), 400
+
+    for url in (url_a, url_b):
+        parsed = urlparse(url)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in (
+                "www.tiktok.com",
+                "tiktok.com",
+                "m.tiktok.com"
+            )
+            or "/video/" not in parsed.path
+        ):
+            return jsonify({
+                "success": False,
+                "error": "Ingresá enlaces públicos válidos de TikTok."
+            }), 400
+
+    if not _download_slots.acquire(blocking=False):
+        return jsonify({
+            "success": False,
+            "error": "El servidor está ocupado. Probá nuevamente."
+        }), 429
+
+    try:
+        with tempfile.TemporaryDirectory(
+            prefix="judge_",
+            dir=DOWNLOAD_DIR
+        ) as temp_dir:
+
+            path_a = os.path.join(temp_dir, "edit_a.mp4")
+            path_b = os.path.join(temp_dir, "edit_b.mp4")
+
+            result_a = downloader.download_video(
+                url_a,
+                filename=path_a,
+                max_bytes=MAX_DOWNLOAD_BYTES
+            )
+
+            result_b = downloader.download_video(
+                url_b,
+                filename=path_b,
+                max_bytes=MAX_DOWNLOAD_BYTES
+            )
+
+            if not result_a or not os.path.isfile(path_a):
+                return jsonify({
+                    "success": False,
+                    "error": "No se pudo obtener el primer video."
+                }), 400
+
+            if not result_b or not os.path.isfile(path_b):
+                return jsonify({
+                    "success": False,
+                    "error": "No se pudo obtener el segundo video."
+                }), 400
+
+            if (
+                os.path.getsize(path_a) > MAX_DOWNLOAD_BYTES
+                or os.path.getsize(path_b) > MAX_DOWNLOAD_BYTES
+            ):
+                return jsonify({
+                    "success": False,
+                    "error": "Los videos superan el tamaño permitido."
+                }), 413
+
+            result = judge_videos(
+                path_a,
+                path_b,
+                name_a,
+                name_b
+            )
+
+            return jsonify(result)
+
+    except Exception:
+        logging.exception("Error al evaluar los videos")
+        return jsonify({
+            "success": False,
+            "error": "No se pudo completar la evaluación. Revisá los logs del servidor."
+        }), 500
+
+    finally:
+        _download_slots.release()
 @app.route('/api/parse', methods=['POST'])
 @login_required
 def parse_url():
