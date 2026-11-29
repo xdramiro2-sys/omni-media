@@ -25,6 +25,7 @@ from auth import require_clerk_auth, require_download_auth
 import billing
 from storage import StoragePublishError, create_storage_backend
 from universal_downloader import UniversalDownloader
+from gemini_judge import judge_videos
 from gallery_integrations import GalleryError, GalleryNotInstalled, classify_media_url, resolve_gallery
 
 
