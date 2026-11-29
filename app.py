@@ -896,6 +896,7 @@ def capture_paypal_order(order_id):
         return jsonify({'error': str(exc)}), 502
 
 @app.route('/api/parse', methods=['POST'])
+@login_required
 def parse_url():
     """解析视频分享链接（支持多平台）"""
     limited = _rate_limit_response('parse', PARSE_RATE_LIMIT)
