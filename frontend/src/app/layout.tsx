@@ -3,6 +3,7 @@ import './globals.css';
 import { LanguageProvider } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
 import { ClerkRoot } from '@/components/ClerkRoot';
+import PrivateGate from '@/components/PrivateGate';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://useomnimedia.com'),
