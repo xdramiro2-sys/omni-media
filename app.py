@@ -43,6 +43,10 @@ def _env_int(name, default, minimum=1):
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = _env_int('MAX_REQUEST_BYTES', 64 * 1024)
+app.secret_key = os.environ.get('APP_SESSION_SECRET')
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 if (
     os.environ.get('RAILWAY_ENVIRONMENT_NAME')
