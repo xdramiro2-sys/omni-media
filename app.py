@@ -43,6 +43,43 @@ def _env_int(name, default, minimum=1):
 
 
 app = Flask(__name__)
+def login_required(fn):
+    from functools import wraps
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("authenticated"):
+            return jsonify({"success": False, "error": "Iniciá sesión para continuar."}), 401
+        return fn(*args, **kwargs)
+
+    return wrapper
+
+
+@app.route("/api/login", methods=["POST"])
+def api_login():
+    password = os.environ.get("APP_ACCESS_PASSWORD")
+    data = request.get_json(silent=True) or {}
+
+    if not password:
+        return jsonify({"success": False, "error": "Falta configurar la contraseña."}), 500
+
+    if data.get("password") != password:
+        return jsonify({"success": False, "error": "Contraseña incorrecta."}), 401
+
+    session.clear()
+    session["authenticated"] = True
+    return jsonify({"success": True})
+
+
+@app.route("/api/session", methods=["GET"])
+def api_session():
+    return jsonify({"authenticated": bool(session.get("authenticated"))})
+
+
+@app.route("/api/logout", methods=["POST"])
+def api_logout():
+    session.clear()
+    return jsonify({"success": True})
 app.config['MAX_CONTENT_LENGTH'] = _env_int('MAX_REQUEST_BYTES', 64 * 1024)
 app.secret_key = os.environ.get('APP_SESSION_SECRET')
 app.config['SESSION_COOKIE_HTTPONLY'] = True
