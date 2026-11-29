@@ -17,7 +17,7 @@ import time
 import uuid
 
 import requests
-from flask import Flask, Response, g, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, g, jsonify, render_template, request, send_from_directory, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from auth import require_clerk_auth, require_download_auth
