@@ -923,6 +923,7 @@ def parse_url():
 
 
 @app.route('/api/profile/parse', methods=['POST'])
+@login_required
 def parse_profile_url():
     """Parse a bounded page of public media from a creator profile."""
     limited = _rate_limit_response('profile-parse', PROFILE_RATE_LIMIT)
