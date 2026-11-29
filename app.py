@@ -950,6 +950,7 @@ def parse_profile_url():
 
 
 @app.route('/api/batch-parse', methods=['POST'])
+@login_required
 def batch_parse_urls():
     """Parse a small, bounded batch while preserving input order."""
     limited = _rate_limit_response('batch-parse', BATCH_RATE_LIMIT)
