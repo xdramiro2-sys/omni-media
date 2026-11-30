@@ -77,24 +77,43 @@ Incluí las 8 categorías en el orden indicado.
 El puntaje debe coincidir exactamente con las categorías.
 """
 
-        response = client.models.generate_content(
-           model="gemini-3.8-flash",
-            contents=[
-                types.Part.from_uri(
-                    file_uri=file_a.uri,
-                    mime_type=file_a.mime_type
+       
+        try:
+            response = client.models.generate_content(
+                model="gemini-3.8-flash",
+                contents=[
+                    types.Part.from_uri(file_uri=file_a.uri, mime_type=file_a.mime_type),
+                    types.Part.from_uri(file_uri=file_b.uri, mime_type=file_b.mime_type),
+                    prompt,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.2,
                 ),
-                types.Part.from_uri(
-                    file_uri=file_b.uri,
-                    mime_type=file_b.mime_type
+            )
+
+        except Exception as error:
+            error_text = str(error).upper()
+
+            if "503" not in error_text and "UNAVAILABLE" not in error_text:
+                raise
+
+            logging.warning(
+                "Gemini 3.8 está saturado. Probando con Gemini 3.5 Flash-Lite."
+            )
+
+            response = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=[
+                    types.Part.from_uri(file_uri=file_a.uri, mime_type=file_a.mime_type),
+                    types.Part.from_uri(file_uri=file_b.uri, mime_type=file_b.mime_type),
+                    prompt,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.2,
                 ),
-                prompt,
-            ],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.2,
-            ),
-        )
+            )
 
         result = json.loads(response.text)
 
