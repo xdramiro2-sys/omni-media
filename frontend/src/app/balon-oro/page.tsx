@@ -78,6 +78,7 @@ export default function BalonOroPage() {
   }
 
   async function startReal() {
+    alert('EL BOTÓN ESTÁ FUNCIONANDO');
     if (!nameA.trim() || !nameB.trim() || !urlA.trim() || !urlB.trim()) {
       setError('Completá los nombres y los dos enlaces de TikTok.');
       return;
