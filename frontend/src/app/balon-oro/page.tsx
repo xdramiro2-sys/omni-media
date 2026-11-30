@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const CATEGORIES = [
   'Sincronización musical',
@@ -43,6 +43,18 @@ export default function BalonOroPage() {
   const [mode, setMode] = useState<'demo' | 'real'>('demo');
   const [history, setHistory] = useState<string[]>([]);
 
+useEffect(() => {
+  try {
+    const saved = localStorage.getItem('balon-oro-history');
+    if (saved) {
+      setHistory(JSON.parse(saved));
+    }
+  } catch {
+    setHistory([]);
+  }
+}, []);
+
+
   const scoreA = result
     ? result.categories.slice(0, revealed).filter(c => c.winner === 'A').length
     : 0;
@@ -78,7 +90,7 @@ export default function BalonOroPage() {
   }
 
   async function startReal() {
-    alert('EL BOTÓN ESTÁ FUNCIONANDO');
+
     if (!nameA.trim() || !nameB.trim() || !urlA.trim() || !urlB.trim()) {
       setError('Completá los nombres y los dos enlaces de TikTok.');
       return;
@@ -145,24 +157,29 @@ export default function BalonOroPage() {
     setError('');
   }
 
-  function saveHistory() {
-    if (!result || revealed !== 8) return;
+  
+function saveHistory() {
+  if (!result || revealed !== 8) return;
 
-    const winner =
-      scoreA > scoreB ? nameA :
-      scoreB > scoreA ? nameB :
-      'Desempate: decide el organizador';
+  const winner =
+    scoreA > scoreB ? nameA :
+    scoreB > scoreA ? nameB :
+    'Desempate: decide el organizador';
 
-    const entry = `${nameA} ${scoreA} - ${scoreB} ${nameB} | ${winner}`;
+  const entry = `${new Date().toLocaleString('es-AR')} | ${nameA} ${scoreA} - ${scoreB} ${nameB} | ${winner}`;
 
-    const updated = [entry, ...history];
+  try {
+    const saved = localStorage.getItem('balon-oro-history');
+    const previous: string[] = saved ? JSON.parse(saved) : [];
+    const updated = [entry, ...previous];
+
+    localStorage.setItem('balon-oro-history', JSON.stringify(updated));
     setHistory(updated);
-    try {
-      localStorage.setItem('balon-oro-history', JSON.stringify(updated));
-    } catch {
-      // El historial sigue visible durante esta sesión.
-    }
+    setError('¡Evaluación guardada correctamente en el historial!');
+  } catch {
+    setError('No se pudo guardar. Revisá el almacenamiento del navegador.');
   }
+}
 
   return (
     <main style={{
@@ -199,6 +216,25 @@ export default function BalonOroPage() {
             JURADO DIGITAL · EVALUACIÓN DE EDICIONES
           </p>
         </header>
+
+{history.length > 0 && (
+  <section style={panel}>
+    <h2 style={sectionTitle}>HISTORIAL DE EVALUACIONES</h2>
+    {history.map((item, index) => (
+      <p
+        key={index}
+        style={{
+          color: '#e5d5ad',
+          borderBottom: '1px solid #55452b',
+          padding: '12px 0',
+          fontSize: 13,
+        }}
+      >
+        {item}
+      </p>
+    ))}
+  </section>
+)}
 
         {!result && (
           <section style={panel}>
