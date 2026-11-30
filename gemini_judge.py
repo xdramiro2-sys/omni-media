@@ -78,42 +78,50 @@ El puntaje debe coincidir exactamente con las categorías.
 """
 
        
-        try:
-            response = client.models.generate_content(
-                model="gemini-3.8-flash",
-                contents=[
-                    types.Part.from_uri(file_uri=file_a.uri, mime_type=file_a.mime_type),
-                    types.Part.from_uri(file_uri=file_b.uri, mime_type=file_b.mime_type),
-                    prompt,
-                ],
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.2,
-                ),
-            )
+      
+        models_to_try = [
+            "gemini-3.8-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+        ]
 
-        except Exception as error:
-            error_text = str(error).upper()
+        response = None
 
-            if "503" not in error_text and "UNAVAILABLE" not in error_text:
+        for model_name in models_to_try:
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=[
+                        types.Part.from_uri(file_uri=file_a.uri, mime_type=file_a.mime_type),
+                        types.Part.from_uri(file_uri=file_b.uri, mime_type=file_b.mime_type),
+                        prompt,
+                    ],
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0.2,
+                    ),
+                )
+
+                logging.info("Evaluación completada con %s", model_name)
+                break
+
+            except Exception as error:
+                error_text = str(error).upper()
+
+                if "503" in error_text or "UNAVAILABLE" in error_text:
+                    logging.warning(
+                        "Modelo %s saturado. Probando el siguiente.",
+                        model_name,
+                    )
+                    continue
+
                 raise
 
-            logging.warning(
-                "Gemini 3.8 está saturado. Probando con Gemini 3.5 Flash-Lite."
+        if response is None:
+            raise RuntimeError(
+                "Google no pudo responder con ninguno de los tres modelos. Probá más tarde."
             )
 
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=[
-                    types.Part.from_uri(file_uri=file_a.uri, mime_type=file_a.mime_type),
-                    types.Part.from_uri(file_uri=file_b.uri, mime_type=file_b.mime_type),
-                    prompt,
-                ],
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.2,
-                ),
-            )
 
         result = json.loads(response.text)
 
